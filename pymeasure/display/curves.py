@@ -48,12 +48,17 @@ class ResultsCurve(pg.PlotDataItem):
         self.color = self.opts['pen'].color()
 
     def update_data(self):
-        """Updates the data by polling the results"""
+        """Updates the data by polling the results."""
         if self.force_reload:
             self.results.reload()
         data = self.results.data  # get the current snapshot
 
-        # Set x-y data
+        # Skip plotting when the dataframe has no rows (e.g. during startup
+        # when only headers are flushed to disk). Empty columns default to
+        # object dtype, which causes np.isfinite TypeError in pyqtgraph.
+        if data.empty:
+            return
+
         self.setData(data[self.x], data[self.y])
 
     def set_color(self, color):
@@ -97,10 +102,15 @@ class ResultsImage(pg.ImageItem):
         self.setTransform(tr)
 
     def update_data(self):
+        """Update image data by polling the results."""
         if self.force_reload:
             self.results.reload()
 
         data = self.results.data
+
+        if data.empty:
+            return
+
         zmin = data[self.z].min()
         zmax = data[self.z].max()
 
